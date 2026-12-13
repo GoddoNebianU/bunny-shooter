@@ -20,7 +20,10 @@ export const BUNNY_FALL_SPEED = 11.5;
 
 export const TNT_RADIUS = 225;
 
-export const FONT = '"Trebuchet MS", Verdana, system-ui, sans-serif';
+export const FONT =
+  '"Trebuchet MS", Verdana, "Noto Sans SC", "PingFang SC", "Microsoft YaHei", "WenQuanYi Micro Hei", system-ui, sans-serif';
+export const TITLE_FONT =
+  '"Arial Black", Impact, "Trebuchet MS", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif';
 export const COLORS = {
   hillBack: 0xa8dd86,
   hillFront: 0x82c95f,

@@ -1,6 +1,7 @@
 import Phaser from "phaser";
-import { FONT } from "./constants";
+import { FONT, TITLE_FONT } from "./constants";
 import { sfx } from "./audio";
+import { getLocale, setLocale, type Locale } from "./i18n";
 
 export type ButtonTheme = "primary" | "secondary" | "ghost" | "danger";
 
@@ -86,6 +87,82 @@ export function setButtonLabel(button: Phaser.GameObjects.Container, text: strin
   if (target) target.setText(text);
 }
 
+
+
+export function makeLanguageSwitch(
+  scene: Phaser.Scene,
+  x: number,
+  y: number,
+  depth = 30,
+): Phaser.GameObjects.Container {
+  const w = 112;
+  const h = 34;
+  const half = w / 2;
+  const segment = w / 2;
+  const container = scene.add.container(x, y).setDepth(depth).setScrollFactor(0);
+  const bg = scene.add.graphics();
+  container.add(bg);
+
+  const en = scene.add
+    .text(-segment / 2, 0, "EN", {
+      fontFamily: FONT,
+      fontSize: "14px",
+      fontStyle: "bold",
+      color: "#dff3ff",
+    })
+    .setOrigin(0.5);
+  const zh = scene.add
+    .text(segment / 2, 0, "中文", {
+      fontFamily: FONT,
+      fontSize: "14px",
+      fontStyle: "bold",
+      color: "#dff3ff",
+    })
+    .setOrigin(0.5);
+  container.add([en, zh]);
+
+  const paint = (): void => {
+    const active: Locale = getLocale();
+    bg.clear();
+    bg.fillStyle(0x0d1a24, 0.78);
+    bg.fillRoundedRect(-half, -h / 2, w, h, 10);
+    bg.lineStyle(2, 0xffffff, 0.18);
+    bg.strokeRoundedRect(-half, -h / 2, w, h, 10);
+    bg.fillStyle(0xffd88a, 0.96);
+    bg.fillRoundedRect(
+      active === "en" ? -half + 3 : 3,
+      -h / 2 + 3,
+      segment - 6,
+      h - 6,
+      8,
+    );
+    en.setColor(active === "en" ? "#3b2408" : "#dff3ff");
+    zh.setColor(active === "zh-CN" ? "#3b2408" : "#dff3ff");
+  };
+  paint();
+  container.setData("paintLanguageSwitch", paint);
+
+  const makeZone = (localX: number, locale: Locale): Phaser.GameObjects.Zone => {
+    const zone = scene.add
+      .zone(localX, 0, segment, h)
+      .setOrigin(0.5)
+      .setInteractive({ useHandCursor: true });
+    zone.on("pointerup", () => setLocale(locale));
+    container.add(zone);
+    return zone;
+  };
+  makeZone(-segment / 2, "en");
+  makeZone(segment / 2, "zh-CN");
+
+  container.setSize(w, h);
+  return container;
+}
+
+export function refreshLanguageSwitch(container: Phaser.GameObjects.Container): void {
+  const paint = container.getData("paintLanguageSwitch") as (() => void) | undefined;
+  if (paint) paint();
+}
+
 export function panelGraphics(
   scene: Phaser.Scene,
   x: number,
@@ -127,7 +204,7 @@ export function makeStars(
 
 export function titleStyle(size: number, color = "#fff4d6"): Phaser.Types.GameObjects.Text.TextStyle {
   return {
-    fontFamily: '"Arial Black", Impact, "Trebuchet MS", sans-serif',
+    fontFamily: TITLE_FONT,
     fontSize: `${size}px`,
     fontStyle: "bold",
     color,

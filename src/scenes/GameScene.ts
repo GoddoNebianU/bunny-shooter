@@ -18,6 +18,7 @@ import {
   MAX_SPEED,
   MIN_PULL,
   MIN_SPEED,
+  TITLE_FONT,
   TNT_RADIUS,
 } from "../constants";
 import { LEVELS, type BlockSpec, type LevelSpec, type Material } from "../levels";
@@ -30,7 +31,15 @@ import {
   saveProgress,
   type Progress,
 } from "../progress";
-import { makeButton, makeStars, panelGraphics, setButtonLabel } from "../ui";
+import {
+  makeButton,
+  makeLanguageSwitch,
+  makeStars,
+  panelGraphics,
+  refreshLanguageSwitch,
+  setButtonLabel,
+} from "../ui";
+import { levelHint, levelName, onLocaleChange, t } from "../i18n";
 
 type MatterImage = Phaser.Physics.Matter.Image;
 
@@ -78,6 +87,7 @@ export default class GameScene extends Phaser.Scene {
   private bunniesLeft = 0;
   private score = 0;
   private finished = false;
+  private paused = false;
   private aiming = false;
   private aimPointerX = 0;
   private aimPointerY = 0;
@@ -97,9 +107,23 @@ export default class GameScene extends Phaser.Scene {
   private hintText!: Phaser.GameObjects.Text;
   private arrowsText!: Phaser.GameObjects.Text;
   private bunniesText!: Phaser.GameObjects.Text;
+  private levelLabel!: Phaser.GameObjects.Text;
+  private levelNameText!: Phaser.GameObjects.Text;
   private scoreText!: Phaser.GameObjects.Text;
   private soundButton!: Phaser.GameObjects.Container;
+  private restartButton!: Phaser.GameObjects.Container;
+  private menuButton!: Phaser.GameObjects.Container;
+  private pauseButton!: Phaser.GameObjects.Container;
+  private languageSwitch!: Phaser.GameObjects.Container;
   private overlay?: Phaser.GameObjects.Container;
+  private overlayData?: {
+    kind: "win" | "lose";
+    stars: number;
+    unlockedNew: boolean;
+    newBest: boolean;
+  };
+  private pauseOverlay?: Phaser.GameObjects.Container;
+  private unsubscribeLocale?: () => void;
 
   constructor() {
     super("GameScene");
@@ -116,6 +140,7 @@ export default class GameScene extends Phaser.Scene {
     this.bunniesLeft = this.level.bunnies.length;
     this.score = 0;
     this.finished = false;
+    this.paused = false;
     this.aiming = false;
     this.activeArrows = [];
     this.bunnies = new Set();
@@ -123,7 +148,11 @@ export default class GameScene extends Phaser.Scene {
     this.pendingBreaks = new Set();
     this.pendingExplosions = new Set();
     this.overlay = undefined;
+    this.overlayData = undefined;
+    this.pauseOverlay = undefined;
     this.loseTimer = undefined;
+    this.unsubscribeLocale = onLocaleChange(() => this.applyLocale());
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.unsubscribeLocale?.());
 
     this.matter.world.setGravity(0, 1);
     this.cameras.main.setBounds(0, 0, this.level.width, GAME_HEIGHT);
@@ -156,6 +185,7 @@ export default class GameScene extends Phaser.Scene {
     world.on("collisionstart", this.onCollisionStart, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       world.off("collisionstart", this.onCollisionStart, this);
+      this.time.paused = false;
     });
 
     this.updateHud();
@@ -314,8 +344,8 @@ export default class GameScene extends Phaser.Scene {
     bar.lineStyle(2, 0xffffff, 0.14);
     bar.strokeRoundedRect(14, 12, 1252, 58, 18);
 
-    this.add
-      .text(38, 41, `LEVEL ${this.level.id}`, {
+    this.levelLabel = this.add
+      .text(38, 41, t("game.level", { n: this.level.id }), {
         fontFamily: FONT,
         fontSize: "15px",
         fontStyle: "bold",
@@ -324,8 +354,8 @@ export default class GameScene extends Phaser.Scene {
       .setOrigin(0, 0.5)
       .setScrollFactor(0)
       .setDepth(42);
-    this.add
-      .text(120, 41, this.level.name.toUpperCase(), {
+    this.levelNameText = this.add
+      .text(120, 41, levelName(this.level.id).toUpperCase(), {
         fontFamily: FONT,
         fontSize: "19px",
         fontStyle: "bold",
@@ -369,7 +399,7 @@ export default class GameScene extends Phaser.Scene {
       .setDepth(42);
 
     this.scoreText = this.add
-      .text(630, 41, "SCORE 0", {
+      .text(630, 41, t("game.score", { n: 0 }), {
         fontFamily: FONT,
         fontSize: "19px",
         fontStyle: "bold",
@@ -379,23 +409,58 @@ export default class GameScene extends Phaser.Scene {
       .setScrollFactor(0)
       .setDepth(42);
 
-    makeButton(this, 1006, 41, 108, 34, "RESTART", () => this.restartLevel(), "ghost", 14, 43);
-    makeButton(this, 1116, 41, 84, 34, "MENU", () => this.scene.start("MenuScene"), "ghost", 14, 43);
-    this.soundButton = makeButton(
+    this.languageSwitch = makeLanguageSwitch(this, 840, 41, 43);
+    this.pauseButton = makeButton(
       this,
-      1224,
+      946,
       41,
-      96,
+      74,
       34,
-      sfx.isMuted() ? "SOUND OFF" : "SOUND ON",
-      () => this.toggleMute(),
+      t("game.pause"),
+      () => this.togglePause(),
       "ghost",
       13,
       43,
     );
+    this.restartButton = makeButton(
+      this,
+      1038,
+      41,
+      92,
+      34,
+      t("game.restart"),
+      () => this.restartLevel(),
+      "ghost",
+      13,
+      43,
+    );
+    this.menuButton = makeButton(
+      this,
+      1128,
+      41,
+      76,
+      34,
+      t("common.menu"),
+      () => this.goMenu(),
+      "ghost",
+      13,
+      43,
+    );
+    this.soundButton = makeButton(
+      this,
+      1220,
+      41,
+      88,
+      34,
+      sfx.isMuted() ? t("common.soundOff") : t("common.soundOn"),
+      () => this.toggleMute(),
+      "ghost",
+      12,
+      43,
+    );
 
     this.hintText = this.add
-      .text(GAME_WIDTH / 2, 112, this.level.hint, {
+      .text(GAME_WIDTH / 2, 112, levelHint(this.level.id), {
         fontFamily: FONT,
         fontSize: "20px",
         fontStyle: "bold",
@@ -426,19 +491,166 @@ export default class GameScene extends Phaser.Scene {
     this.arrowsText.setText(`× ${this.arrowsLeft}`);
     this.arrowsText.setColor(this.arrowsLeft === 0 ? "#ff9d9d" : "#fff6e0");
     this.bunniesText.setText(`× ${this.bunniesLeft}`);
-    this.scoreText.setText(`SCORE ${this.score}`);
+    this.scoreText.setText(t("game.score", { n: this.score }));
   }
 
   private toggleMute(): void {
     const muted = !sfx.isMuted();
     sfx.setMuted(muted);
-    setButtonLabel(this.soundButton, muted ? "SOUND OFF" : "SOUND ON");
+    setButtonLabel(this.soundButton, muted ? t("common.soundOff") : t("common.soundOn"));
     this.progress = { ...this.progress, muted };
     saveProgress(this.progress);
   }
 
+  private applyLocale(): void {
+    if (!this.level) return;
+    this.levelLabel.setText(t("game.level", { n: this.level.id }));
+    this.levelNameText.setText(levelName(this.level.id).toUpperCase());
+    this.hintText.setText(levelHint(this.level.id));
+    this.updateHud();
+    setButtonLabel(this.pauseButton, t("game.pause"));
+    setButtonLabel(this.restartButton, t("game.restart"));
+    setButtonLabel(this.menuButton, t("common.menu"));
+    setButtonLabel(
+      this.soundButton,
+      sfx.isMuted() ? t("common.soundOff") : t("common.soundOn"),
+    );
+    refreshLanguageSwitch(this.languageSwitch);
+
+    if (this.pauseOverlay) {
+      this.pauseOverlay.destroy();
+      this.pauseOverlay = undefined;
+      this.buildPauseOverlay();
+    }
+    if (this.overlay) {
+      const data = this.overlayData;
+      this.overlay.destroy();
+      this.overlay = undefined;
+      if (data) {
+        this.createOverlay(data.kind, data.stars, data.unlockedNew, data.newBest, false);
+      }
+    }
+  }
+
   private restartLevel(): void {
+    this.time.paused = false;
+    this.matter.world.resume();
     this.scene.restart({ index: this.levelIndex });
+  }
+
+  private goMenu(): void {
+    this.time.paused = false;
+    this.matter.world.resume();
+    this.scene.start("MenuScene");
+  }
+
+  private togglePause(): void {
+    if (this.paused) this.resumeGame();
+    else this.pauseGame();
+  }
+
+  private pauseGame(): void {
+    if (this.paused || this.finished || this.overlay) return;
+    this.paused = true;
+    this.aiming = false;
+    this.clearAimVisuals();
+    this.matter.world.pause();
+    this.time.paused = true;
+    this.buildPauseOverlay();
+  }
+
+  private resumeGame(): void {
+    if (!this.paused) return;
+    this.paused = false;
+    this.pauseOverlay?.destroy();
+    this.pauseOverlay = undefined;
+    this.time.paused = false;
+    this.matter.world.resume();
+  }
+
+  private buildPauseOverlay(): void {
+    const overlay = this.add.container(0, 0).setDepth(120).setScrollFactor(0);
+    this.pauseOverlay = overlay;
+
+    const dim = this.add
+      .rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, 0x08121c, 0.66)
+      .setScrollFactor(0)
+      .setInteractive();
+    overlay.add(dim);
+
+    overlay.add(panelGraphics(this, GAME_WIDTH / 2, 368, 560, 420, 121, 0x1f3446, 0xffd88a));
+
+    const title = this.add
+      .text(GAME_WIDTH / 2, 210, t("pause.title"), {
+        fontFamily: TITLE_FONT,
+        fontSize: "44px",
+        fontStyle: "bold",
+        color: "#fff4d6",
+        stroke: "#3a2412",
+        strokeThickness: 7,
+      })
+      .setOrigin(0.5)
+      .setScrollFactor(0);
+    overlay.add(title);
+
+    overlay.add(
+      this.add
+        .text(GAME_WIDTH / 2, 262, t("pause.hint"), {
+          fontFamily: FONT,
+          fontSize: "18px",
+          color: "#bfe5f5",
+        })
+        .setOrigin(0.5)
+        .setScrollFactor(0),
+    );
+
+    overlay.add(
+      makeButton(
+        this,
+        GAME_WIDTH / 2,
+        330,
+        260,
+        56,
+        t("pause.resume"),
+        () => this.resumeGame(),
+        "primary",
+        24,
+        122,
+      ),
+    );
+    overlay.add(
+      makeButton(
+        this,
+        GAME_WIDTH / 2,
+        408,
+        260,
+        48,
+        t("pause.restart"),
+        () => this.restartLevel(),
+        "ghost",
+        18,
+        122,
+      ),
+    );
+    overlay.add(
+      makeButton(
+        this,
+        GAME_WIDTH / 2,
+        478,
+        260,
+        48,
+        t("pause.menu"),
+        () => this.goMenu(),
+        "ghost",
+        18,
+        122,
+      ),
+    );
+    overlay.add(makeLanguageSwitch(this, 858, 180, 122));
+
+    gsap.from(overlay, { alpha: 0, duration: 0.18, ease: "power1.out" });
+    title.setScale(0.88);
+    gsap.to(title, { scale: 1, duration: 0.3, ease: "back.out(2)", delay: 0.04 });
   }
 
   // -------------------------------------------------------------------------
@@ -454,14 +666,21 @@ export default class GameScene extends Phaser.Scene {
     this.input.keyboard?.on("keydown-R", () => {
       if (!this.finished) this.restartLevel();
     });
+    this.input.keyboard?.on("keydown-P", () => this.togglePause());
     this.input.keyboard?.on("keydown-M", () => this.toggleMute());
-    this.input.keyboard?.on("keydown-ESC", () => this.scene.start("MenuScene"));
+    this.input.keyboard?.on("keydown-ESC", () => {
+      if (this.paused) this.resumeGame();
+      else if (this.overlay) this.goMenu();
+      else this.pauseGame();
+    });
     this.input.setDefaultCursor("crosshair");
   }
 
   private canAim(): boolean {
     return (
       !this.finished &&
+      !this.paused &&
+      !this.overlay &&
       !this.aiming &&
       this.arrowsLeft > 0 &&
       this.activeArrows.length === 0 &&
@@ -472,6 +691,7 @@ export default class GameScene extends Phaser.Scene {
   private onPointerDown(pointer: Phaser.Input.Pointer): void {
     if (pointer.rightButtonDown()) return;
     if (pointer.y < HUD_BLOCK_HEIGHT) return;
+    if (this.paused || this.overlay) return;
     if (!this.canAim()) return;
     sfx.unlock();
     this.aiming = true;
@@ -637,6 +857,7 @@ export default class GameScene extends Phaser.Scene {
   // -------------------------------------------------------------------------
 
   override update(): void {
+    if (this.paused) return;
     this.flushQueues();
     if (this.aiming) this.drawAim();
     this.updateArrows();
@@ -894,7 +1115,7 @@ export default class GameScene extends Phaser.Scene {
     this.cameras.main.shake(280, 0.014);
     this.cameras.main.flash(160, 255, 226, 160, false);
     sfx.play("boom", 0.95 + Math.random() * 0.1);
-    this.floatText(x, y - 30, "BOOM!", "#ffd27a");
+    this.floatText(x, y - 30, t("game.boom"), "#ffd27a");
     this.updateHud();
 
     const bodies = this.matter.world.getAllBodies();
@@ -1059,9 +1280,11 @@ export default class GameScene extends Phaser.Scene {
     stars: number,
     unlockedNew: boolean,
     newBest: boolean,
+    animate = true,
   ): void {
     const overlay = this.add.container(0, 0).setDepth(100).setScrollFactor(0);
     this.overlay = overlay;
+    this.overlayData = { kind, stars, unlockedNew, newBest };
 
     const dim = this.add
       .rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, 0x08121c, 0.62)
@@ -1081,13 +1304,15 @@ export default class GameScene extends Phaser.Scene {
     );
     overlay.add(panel);
 
+    const titleText =
+      kind === "win"
+        ? this.levelIndex === LEVELS.length - 1
+          ? t("game.finalTitle")
+          : t("game.winTitle")
+        : t("game.loseTitle");
     const title = this.add
-      .text(
-        GAME_WIDTH / 2,
-        196,
-        kind === "win" ? (this.levelIndex === LEVELS.length - 1 ? "KINGDOM SAVED!" : "LEVEL CLEARED!") : "OUT OF ARROWS",
-        {
-          fontFamily: '"Arial Black", Impact, "Trebuchet MS", sans-serif',
+      .text(GAME_WIDTH / 2, 196, titleText, {
+          fontFamily: TITLE_FONT,
           fontSize: kind === "win" ? "46px" : "42px",
           fontStyle: "bold",
           color: kind === "win" ? "#fff4d6" : "#ffdada",
@@ -1104,8 +1329,11 @@ export default class GameScene extends Phaser.Scene {
         GAME_WIDTH / 2,
         244,
         kind === "win"
-          ? `${this.level.name} — ${this.score} points`
-          : `${this.bunniesLeft} bunny${this.bunniesLeft === 1 ? "" : "s"} still hopping`,
+          ? t("game.winSubtitle", { name: levelName(this.level.id), score: this.score })
+          : t(
+              this.bunniesLeft === 1 ? "game.loseSubtitleOne" : "game.loseSubtitleMany",
+              { n: this.bunniesLeft },
+            ),
         {
           fontFamily: FONT,
           fontSize: "19px",
@@ -1121,7 +1349,7 @@ export default class GameScene extends Phaser.Scene {
       overlay.add(starsRow);
       starsRow.list.forEach((child, i) => {
         const star = child as Phaser.GameObjects.Image;
-        if (i < stars) {
+        if (i < stars && animate) {
           star.setScale(0);
           gsap.to(star, {
             scale: 1.9,
@@ -1139,7 +1367,7 @@ export default class GameScene extends Phaser.Scene {
         .text(
           GAME_WIDTH / 2,
           386,
-          `Arrows left: ${this.arrowsLeft}   ·   Score: ${this.score}`,
+          t("game.arrowsLeftScore", { arrows: this.arrowsLeft, score: this.score }),
           {
             fontFamily: FONT,
             fontSize: "21px",
@@ -1153,7 +1381,7 @@ export default class GameScene extends Phaser.Scene {
 
       if (unlockedNew && this.levelIndex < LEVELS.length - 1) {
         const unlocked = this.add
-          .text(GAME_WIDTH / 2, 420, "NEW LEVEL UNLOCKED", {
+          .text(GAME_WIDTH / 2, 420, t("game.newLevel"), {
             fontFamily: FONT,
             fontSize: "16px",
             fontStyle: "bold",
@@ -1164,7 +1392,7 @@ export default class GameScene extends Phaser.Scene {
         overlay.add(unlocked);
       } else if (newBest) {
         const best = this.add
-          .text(GAME_WIDTH / 2, 420, "NEW BEST SCORE", {
+          .text(GAME_WIDTH / 2, 420, t("game.newBest"), {
             fontFamily: FONT,
             fontSize: "16px",
             fontStyle: "bold",
@@ -1176,7 +1404,7 @@ export default class GameScene extends Phaser.Scene {
       }
 
       const last = this.levelIndex === LEVELS.length - 1;
-      const nextLabel = last ? "LEVEL SELECT" : "NEXT LEVEL";
+      const nextLabel = last ? t("game.levelSelect") : t("game.nextLevel");
       overlay.add(
         makeButton(
           this,
@@ -1201,8 +1429,8 @@ export default class GameScene extends Phaser.Scene {
           552,
           132,
           44,
-          "REPLAY",
-          () => this.scene.restart({ index: this.levelIndex }),
+          t("game.replay"),
+          () => this.restartLevel(),
           "ghost",
           16,
           103,
@@ -1215,8 +1443,8 @@ export default class GameScene extends Phaser.Scene {
           552,
           132,
           44,
-          "MENU",
-          () => this.scene.start("MenuScene"),
+          t("common.menu"),
+          () => this.goMenu(),
           "ghost",
           16,
           103,
@@ -1224,7 +1452,7 @@ export default class GameScene extends Phaser.Scene {
       );
     } else {
       const scoreLine = this.add
-        .text(GAME_WIDTH / 2, 330, `Score: ${this.score}`, {
+        .text(GAME_WIDTH / 2, 330, t("game.scoreOnly", { score: this.score }), {
           fontFamily: FONT,
           fontSize: "22px",
           fontStyle: "bold",
@@ -1241,8 +1469,8 @@ export default class GameScene extends Phaser.Scene {
           434,
           260,
           58,
-          "TRY AGAIN",
-          () => this.scene.restart({ index: this.levelIndex }),
+          t("game.tryAgain"),
+          () => this.restartLevel(),
           "primary",
           24,
           103,
@@ -1255,7 +1483,7 @@ export default class GameScene extends Phaser.Scene {
           514,
           260,
           46,
-          "LEVEL SELECT",
+          t("game.levelSelect"),
           () => this.scene.start("LevelSelectScene"),
           "ghost",
           18,
@@ -1264,13 +1492,19 @@ export default class GameScene extends Phaser.Scene {
       );
     }
 
-    gsap.from(overlay, {
-      alpha: 0,
-      duration: 0.22,
-      ease: "power1.out",
-    });
-    title.setScale(0.85);
-    gsap.to(title, { scale: 1, duration: 0.35, ease: "back.out(2)", delay: 0.05 });
+    overlay.add(makeLanguageSwitch(this, 880, 552, 104));
+
+    if (animate) {
+      gsap.from(overlay, {
+        alpha: 0,
+        duration: 0.22,
+        ease: "power1.out",
+      });
+      title.setScale(0.85);
+      gsap.to(title, { scale: 1, duration: 0.35, ease: "back.out(2)", delay: 0.05 });
+    } else {
+      title.setScale(1);
+    }
   }
 
   // -------------------------------------------------------------------------

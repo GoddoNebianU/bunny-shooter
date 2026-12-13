@@ -6,11 +6,13 @@ import { LEVELS } from "../levels";
 import { loadProgress, saveProgress, totalBestScore, totalStars, type Progress } from "../progress";
 import { paintBackdrop } from "../backdrop";
 import { sfx } from "../audio";
-import { makeButton, setButtonLabel, titleStyle } from "../ui";
+import { makeButton, makeLanguageSwitch, setButtonLabel, titleStyle } from "../ui";
+import { onLocaleChange, t } from "../i18n";
 
 export default class MenuScene extends Phaser.Scene {
   private progress: Progress = loadProgress();
   private soundButton!: Phaser.GameObjects.Container;
+  private unsubscribeLocale?: () => void;
 
   constructor() {
     super("MenuScene");
@@ -19,6 +21,8 @@ export default class MenuScene extends Phaser.Scene {
   create(): void {
     this.progress = loadProgress();
     this.input.setDefaultCursor("default");
+    this.unsubscribeLocale = onLocaleChange(() => this.scene.restart());
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.unsubscribeLocale?.());
     this.cameras.main.setBackgroundColor("#8fd4ff");
     paintBackdrop(this, {
       width: GAME_WIDTH,
@@ -30,7 +34,7 @@ export default class MenuScene extends Phaser.Scene {
     });
 
     this.add
-      .text(GAME_WIDTH / 2, 222, "The carrots are ours.", {
+      .text(GAME_WIDTH / 2, 222, t("menu.tagline"), {
         fontFamily: FONT,
         fontSize: "24px",
         fontStyle: "italic",
@@ -42,7 +46,7 @@ export default class MenuScene extends Phaser.Scene {
       .setDepth(20);
 
     const title = this.add
-      .text(GAME_WIDTH / 2, 138, "BUNNY SHOOTER", titleStyle(88))
+      .text(GAME_WIDTH / 2, 138, t("menu.title"), titleStyle(88))
       .setOrigin(0.5)
       .setDepth(20);
     gsap.from(title, { y: 82, alpha: 0, duration: 0.75, ease: "back.out(1.4)" });
@@ -88,7 +92,7 @@ export default class MenuScene extends Phaser.Scene {
       360,
       320,
       70,
-      "PLAY",
+      t("menu.play"),
       () => this.startGame(),
       "primary",
       32,
@@ -100,7 +104,7 @@ export default class MenuScene extends Phaser.Scene {
       448,
       320,
       56,
-      "LEVEL SELECT",
+      t("menu.levelSelect"),
       () => this.scene.start("LevelSelectScene"),
       "secondary",
       21,
@@ -109,7 +113,7 @@ export default class MenuScene extends Phaser.Scene {
 
     const unlockedLevel = clamp(this.progress.unlocked, 1, LEVELS.length);
     this.add
-      .text(GAME_WIDTH / 2, 506, `CONTINUE · LEVEL ${unlockedLevel}`, {
+      .text(GAME_WIDTH / 2, 506, t("menu.continue", { n: unlockedLevel }), {
         fontFamily: FONT,
         fontSize: "16px",
         fontStyle: "bold",
@@ -138,7 +142,7 @@ export default class MenuScene extends Phaser.Scene {
     const best = totalBestScore(this.progress);
     if (best > 0) {
       this.add
-        .text(GAME_WIDTH - 34, 84, `BEST ${best}`, {
+        .text(GAME_WIDTH - 34, 84, t("common.best", { score: best }), {
           fontFamily: FONT,
           fontSize: "15px",
           fontStyle: "bold",
@@ -150,13 +154,15 @@ export default class MenuScene extends Phaser.Scene {
         .setDepth(22);
     }
 
+    makeLanguageSwitch(this, 112, 50, 30);
+
     this.soundButton = makeButton(
       this,
       1138,
       682,
       200,
       40,
-      sfx.isMuted() ? "SOUND OFF" : "SOUND ON",
+      sfx.isMuted() ? t("common.soundOff") : t("common.soundOn"),
       () => this.toggleMute(),
       "ghost",
       15,
@@ -167,7 +173,7 @@ export default class MenuScene extends Phaser.Scene {
       .text(
         GAME_WIDTH / 2,
         678,
-        "Drag back from the bow, release to fire. Pop every bunny.  R restart  ·  M mute",
+        t("menu.controls"),
         {
           fontFamily: FONT,
           fontSize: "16px",
@@ -180,7 +186,7 @@ export default class MenuScene extends Phaser.Scene {
       .setDepth(22);
 
     this.add
-      .text(GAME_WIDTH / 2, GAME_HEIGHT - 14, "A tiny physics archery game", {
+      .text(GAME_WIDTH / 2, GAME_HEIGHT - 14, t("menu.footer"), {
         fontFamily: FONT,
         fontSize: "12px",
         color: "#dff3ff",
@@ -203,7 +209,7 @@ export default class MenuScene extends Phaser.Scene {
   private toggleMute(): void {
     const muted = !sfx.isMuted();
     sfx.setMuted(muted);
-    setButtonLabel(this.soundButton, muted ? "SOUND OFF" : "SOUND ON");
+    setButtonLabel(this.soundButton, muted ? t("common.soundOff") : t("common.soundOn"));
     this.progress = { ...this.progress, muted };
     saveProgress(this.progress);
     if (!muted) sfx.play("click");

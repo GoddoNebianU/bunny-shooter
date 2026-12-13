@@ -1,14 +1,16 @@
 import Phaser from "phaser";
-import { FONT, GAME_HEIGHT, GAME_WIDTH } from "../constants";
+import { FONT, GAME_HEIGHT, GAME_WIDTH, TITLE_FONT } from "../constants";
 import { LEVELS } from "../levels";
 import { loadProgress, saveProgress, totalStars, type Progress } from "../progress";
 import { paintBackdrop } from "../backdrop";
 import { sfx } from "../audio";
-import { makeButton, setButtonLabel } from "../ui";
+import { makeButton, makeLanguageSwitch, setButtonLabel } from "../ui";
+import { levelName, onLocaleChange, t } from "../i18n";
 
 export default class LevelSelectScene extends Phaser.Scene {
   private progress: Progress = loadProgress();
   private soundButton!: Phaser.GameObjects.Container;
+  private unsubscribeLocale?: () => void;
 
   constructor() {
     super("LevelSelectScene");
@@ -17,12 +19,14 @@ export default class LevelSelectScene extends Phaser.Scene {
   create(): void {
     this.progress = loadProgress();
     this.input.setDefaultCursor("default");
+    this.unsubscribeLocale = onLocaleChange(() => this.scene.restart());
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.unsubscribeLocale?.());
     this.cameras.main.setBackgroundColor("#8fd4ff");
     paintBackdrop(this, { width: GAME_WIDTH, groundY: 650, seed: 41, parallax: false, clouds: true });
 
     this.add
-      .text(GAME_WIDTH / 2, 66, "LEVEL SELECT", {
-        fontFamily: '"Arial Black", Impact, "Trebuchet MS", sans-serif',
+      .text(GAME_WIDTH / 2, 66, t("select.title"), {
+        fontFamily: TITLE_FONT,
         fontSize: "46px",
         fontStyle: "bold",
         color: "#fff4d6",
@@ -35,7 +39,7 @@ export default class LevelSelectScene extends Phaser.Scene {
     const stars = totalStars(this.progress);
     this.add.image(GAME_WIDTH / 2 - 52, 124, "star").setScale(0.75).setDepth(20);
     this.add
-      .text(GAME_WIDTH / 2 - 32, 124, `${stars} / 30 STARS`, {
+      .text(GAME_WIDTH / 2 - 32, 124, t("select.stars", { stars }), {
         fontFamily: FONT,
         fontSize: "22px",
         fontStyle: "bold",
@@ -50,7 +54,7 @@ export default class LevelSelectScene extends Phaser.Scene {
       .text(
         GAME_WIDTH / 2,
         158,
-        "Earn stars by finishing with arrows to spare.",
+        t("select.earn"),
         {
           fontFamily: FONT,
           fontSize: "15px",
@@ -67,17 +71,18 @@ export default class LevelSelectScene extends Phaser.Scene {
       const col = index % 5;
       const x = 208 + col * 216;
       const y = 270 + row * 194;
-      this.createCard(level.id, level.name, x, y, index);
+      this.createCard(level.id, x, y, index);
     });
 
-    makeButton(this, 100, 60, 148, 44, "MENU", () => this.scene.start("MenuScene"), "ghost", 16, 30);
+    makeLanguageSwitch(this, 1160, 52, 30);
+    makeButton(this, 100, 60, 148, 44, t("common.menu"), () => this.scene.start("MenuScene"), "ghost", 16, 30);
     this.soundButton = makeButton(
       this,
       1138,
       684,
       200,
       40,
-      sfx.isMuted() ? "SOUND OFF" : "SOUND ON",
+      sfx.isMuted() ? t("common.soundOff") : t("common.soundOn"),
       () => this.toggleMute(),
       "ghost",
       15,
@@ -85,7 +90,7 @@ export default class LevelSelectScene extends Phaser.Scene {
     );
 
     this.add
-      .text(GAME_WIDTH / 2, GAME_HEIGHT - 22, "Click a level to play  ·  Esc for menu", {
+      .text(GAME_WIDTH / 2, GAME_HEIGHT - 22, t("select.footer"), {
         fontFamily: FONT,
         fontSize: "15px",
         color: "#f0fbff",
@@ -103,13 +108,7 @@ export default class LevelSelectScene extends Phaser.Scene {
     this.input.on("pointerdown", () => sfx.unlock());
   }
 
-  private createCard(
-    id: number,
-    name: string,
-    x: number,
-    y: number,
-    index: number,
-  ): void {
+  private createCard(id: number, x: number, y: number, index: number): void {
     const unlocked = id <= this.progress.unlocked;
     const earned = this.progress.stars[id] ?? 0;
     const completed = earned > 0;
@@ -147,7 +146,7 @@ export default class LevelSelectScene extends Phaser.Scene {
 
     if (unlocked) {
       const nameText = this.add
-        .text(0, -14, name, {
+        .text(0, -14, levelName(id), {
           fontFamily: FONT,
           fontSize: "18px",
           fontStyle: "bold",
@@ -169,7 +168,7 @@ export default class LevelSelectScene extends Phaser.Scene {
       if (best > 0) {
         container.add(
           this.add
-            .text(0, 66, `BEST ${best}`, {
+            .text(0, 66, t("common.best", { score: best }), {
               fontFamily: FONT,
               fontSize: "12px",
               fontStyle: "bold",
@@ -182,7 +181,7 @@ export default class LevelSelectScene extends Phaser.Scene {
       container.add(this.add.image(0, -14, "lock").setScale(1.4));
       container.add(
         this.add
-          .text(0, 26, "LOCKED", {
+          .text(0, 26, t("select.locked"), {
             fontFamily: FONT,
             fontSize: "18px",
             fontStyle: "bold",
@@ -192,7 +191,7 @@ export default class LevelSelectScene extends Phaser.Scene {
       );
       container.add(
         this.add
-          .text(0, 54, `Clear level ${id - 1}`, {
+          .text(0, 54, t("select.clearLevel", { n: id - 1 }), {
             fontFamily: FONT,
             fontSize: "12px",
             color: "#61727e",
@@ -243,7 +242,7 @@ export default class LevelSelectScene extends Phaser.Scene {
   private toggleMute(): void {
     const muted = !sfx.isMuted();
     sfx.setMuted(muted);
-    setButtonLabel(this.soundButton, muted ? "SOUND OFF" : "SOUND ON");
+    setButtonLabel(this.soundButton, muted ? t("common.soundOff") : t("common.soundOn"));
     this.progress = { ...this.progress, muted };
     saveProgress(this.progress);
     if (!muted) sfx.play("click");

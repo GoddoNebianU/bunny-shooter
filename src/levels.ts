@@ -21,8 +21,6 @@ export interface CarrotSpec {
 
 export interface LevelSpec {
   id: number;
-  name: string;
-  hint: string;
   width: number;
   arrows: number;
   /** arrows that must remain for 3 and 2 stars */
@@ -177,8 +175,6 @@ const l10TntB = blockOn(1150, G, 50, 50, "tnt");
 export const LEVELS: LevelSpec[] = [
   {
     id: 1,
-    name: "Wake-Up Call",
-    hint: "Drag back from the bow, then let go.",
     width: 1760,
     arrows: 4,
     star3: 2,
@@ -189,8 +185,6 @@ export const LEVELS: LevelSpec[] = [
   },
   {
     id: 2,
-    name: "Glass Garden",
-    hint: "Ice shatters in a single hit.",
     width: 1820,
     arrows: 5,
     star3: 2,
@@ -201,8 +195,6 @@ export const LEVELS: LevelSpec[] = [
   },
   {
     id: 3,
-    name: "Boom Juice",
-    hint: "Red crates go boom. Keep your ears on.",
     width: 1860,
     arrows: 4,
     star3: 2,
@@ -213,8 +205,6 @@ export const LEVELS: LevelSpec[] = [
   },
   {
     id: 4,
-    name: "Twin Towers",
-    hint: "Hit low and let gravity do the work.",
     width: 1600,
     arrows: 5,
     star3: 2,
@@ -230,8 +220,6 @@ export const LEVELS: LevelSpec[] = [
   },
   {
     id: 5,
-    name: "High Hopes",
-    hint: "Aim high — the farthest ledge is a moon shot.",
     width: 1500,
     arrows: 5,
     star3: 2,
@@ -242,8 +230,6 @@ export const LEVELS: LevelSpec[] = [
   },
   {
     id: 6,
-    name: "Chain Reaction",
-    hint: "Three red crates. One very big bang.",
     width: 1500,
     arrows: 5,
     star3: 2,
@@ -260,8 +246,6 @@ export const LEVELS: LevelSpec[] = [
   },
   {
     id: 7,
-    name: "Tower of Fluff",
-    hint: "That tower is wobbly. Be rude to the base.",
     width: 1600,
     arrows: 5,
     star3: 2,
@@ -277,8 +261,6 @@ export const LEVELS: LevelSpec[] = [
   },
   {
     id: 8,
-    name: "Frozen Fort",
-    hint: "The cellar is cold. Send in the TNT.",
     width: 1500,
     arrows: 4,
     star3: 2,
@@ -295,8 +277,6 @@ export const LEVELS: LevelSpec[] = [
   },
   {
     id: 9,
-    name: "The Bunker",
-    hint: "Stone takes a beating. TNT takes a hint.",
     width: 1500,
     arrows: 6,
     star3: 2,
@@ -313,8 +293,6 @@ export const LEVELS: LevelSpec[] = [
   },
   {
     id: 10,
-    name: "Carrot Keep",
-    hint: "Everything you learned. One last castle.",
     width: 1600,
     arrows: 6,
     star3: 2,
