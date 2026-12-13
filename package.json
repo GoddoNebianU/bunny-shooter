@@ -1,0 +1,26 @@
+{
+  "name": "bunny-shooter",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5174 --strictPort",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --port 5174 --strictPort"
+  },
+  "dependencies": {
+    "gsap": "^3.13.0",
+    "howler": "^2.2.4",
+    "lodash-es": "^4.17.21",
+    "matter-js": "^0.20.0",
+    "phaser": "3.90.0",
+    "simplex-noise": "^4.0.3"
+  },
+  "devDependencies": {
+    "@types/howler": "^2.2.12",
+    "@types/lodash-es": "^4.17.12",
+    "@types/matter-js": "^0.20.0",
+    "typescript": "~5.9.3",
+    "vite": "~7.1.12"
+  }
+}

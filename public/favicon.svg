@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="14" fill="#8fd4ff"/>
+  <ellipse cx="23" cy="17" rx="5" ry="13" fill="#ff9ec4" stroke="#b9527f" stroke-width="2" transform="rotate(-8 23 17)"/>
+  <ellipse cx="41" cy="17" rx="5" ry="13" fill="#ff9ec4" stroke="#b9527f" stroke-width="2" transform="rotate(8 41 17)"/>
+  <ellipse cx="23" cy="18" rx="2.2" ry="8" fill="#ffd4e5" transform="rotate(-8 23 18)"/>
+  <ellipse cx="41" cy="18" rx="2.2" ry="8" fill="#ffd4e5" transform="rotate(8 41 18)"/>
+  <ellipse cx="32" cy="39" rx="17" ry="16" fill="#ff9ec4" stroke="#b9527f" stroke-width="2"/>
+  <circle cx="26" cy="36" r="4.6" fill="#fffdf9" stroke="#943e62" stroke-width="1"/>
+  <circle cx="38" cy="36" r="4.6" fill="#fffdf9" stroke="#943e62" stroke-width="1"/>
+  <circle cx="26.6" cy="36.6" r="2.2" fill="#26212a"/>
+  <circle cx="38.6" cy="36.6" r="2.2" fill="#26212a"/>
+  <path d="M32 43l-2.6-2h5.2z" fill="#e0578d"/>
+  <path d="M32 43.4c-1.6 2.4-3.4 2.2-4.6 1.2M32 43.4c1.6 2.4 3.4 2.2 4.6 1.2" fill="none" stroke="#a1446a" stroke-width="1.2" stroke-linecap="round"/>
+</svg>
