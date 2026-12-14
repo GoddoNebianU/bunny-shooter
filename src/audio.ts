@@ -219,6 +219,28 @@ function makeStar(): Float32Array {
   return t.data;
 }
 
+function makeRicochet(): Float32Array {
+  const t = new Track(0.3);
+  t.tone({ f0: 2500, f1: 1750, dur: 0.18, vol: 0.13, wave: "triangle", power: 2.6 });
+  t.tone({ f0: 3700, f1: 3100, dur: 0.08, vol: 0.05, power: 2.1 });
+  t.noise({ dur: 0.05, vol: 0.1, highpass: 0.55, power: 2.4 });
+  return t.data;
+}
+
+function makeBounce(): Float32Array {
+  const t = new Track(0.34);
+  t.tone({ f0: 190, f1: 540, dur: 0.24, vol: 0.18, wave: "triangle", power: 1.7 });
+  t.tone({ f0: 320, f1: 760, dur: 0.14, delay: 0.05, vol: 0.08, power: 2 });
+  return t.data;
+}
+
+function makeTic(): Float32Array {
+  const t = new Track(0.08);
+  t.tone({ f0: 1250, f1: 900, dur: 0.05, vol: 0.08, wave: "triangle", power: 2.2 });
+  t.noise({ dur: 0.025, vol: 0.04, highpass: 0.5, power: 2 });
+  return t.data;
+}
+
 const BUILDERS: Record<string, () => Float32Array> = {
   draw: makeDraw,
   release: makeRelease,
@@ -231,6 +253,9 @@ const BUILDERS: Record<string, () => Float32Array> = {
   lose: makeLose,
   click: makeClick,
   star: makeStar,
+  ricochet: makeRicochet,
+  bounce: makeBounce,
+  tic: makeTic,
 };
 
 class Sfx {

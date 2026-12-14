@@ -3,12 +3,25 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-    <meta name="theme-color" content="#8fd4ff" />
+    <meta name="theme-color" content="#0d2b3a" />
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
     <title>Bunny Shooter</title>
   </head>
   <body>
     <div id="game"></div>
+    <div id="rotate" role="dialog" aria-label="Rotate your device">
+      <div class="rotate-card">
+        <div class="rotate-phone" aria-hidden="true"><div class="rotate-screen"></div></div>
+        <p class="rotate-kicker">BUNNY SHOOTER</p>
+        <h1>Rotate to play</h1>
+        <p class="rotate-sub">The arena is wide. Turn your device sideways.</p>
+        <p class="rotate-sub rotate-zh">靶场很宽，请横屏游玩。</p>
+        <div class="rotate-actions">
+          <button id="rotate-landscape" type="button">Landscape mode · 横屏模式</button>
+          <button id="rotate-continue" type="button">Continue anyway · 仍然继续</button>
+        </div>
+      </div>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

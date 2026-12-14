@@ -1,3 +1,5 @@
+> **Superseded:** this was the Wave 1 brief (10 levels, bright meadow). Wave 2 expands the game to 24 levels with iron ricochets, three projectile types and four environments; see `README.md` for the current design.
+
 # BRIEF: Bunny Shooter clone (兔子射手)
 
 Build a complete, playable physics-puzzle archery game in THIS folder only. Work autonomously end to end. Never ask for confirmation; decide and proceed. Do not read or modify sibling project folders.

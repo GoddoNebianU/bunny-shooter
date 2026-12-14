@@ -18,17 +18,13 @@ export const BUNNY_HIT_SPEED = 3.2;
 export const BUNNY_CRUSH_SPEED = 5.5;
 export const BUNNY_FALL_SPEED = 11.5;
 
-export const TNT_RADIUS = 225;
+export const TNT_RADIUS = 235;
+export const BOMB_RADIUS = 215;
+export const METAL_RESTITUTION = 0.94;
+export const BOUNCY_RESTITUTION = 0.9;
+export const MAX_RICOCHETS = 9;
 
 export const FONT =
-  '"Trebuchet MS", Verdana, "Noto Sans SC", "PingFang SC", "Microsoft YaHei", "WenQuanYi Micro Hei", system-ui, sans-serif';
+  '"Trebuchet MS", "Avenir Next", Verdana, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif';
 export const TITLE_FONT =
-  '"Arial Black", Impact, "Trebuchet MS", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif';
-export const COLORS = {
-  hillBack: 0xa8dd86,
-  hillFront: 0x82c95f,
-  grass: 0x78c74d,
-  grassDark: 0x5aa93a,
-  dirt: 0x9a663c,
-  dirtDark: 0x7c4f2c,
-} as const;
+  '"Palatino Linotype", Palatino, Georgia, "Songti SC", "Noto Serif SC", "SimSun", "Microsoft YaHei", serif';

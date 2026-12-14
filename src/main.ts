@@ -37,3 +37,29 @@ const game = new Phaser.Game({
 if (import.meta.env.DEV) {
   (window as Window & { __bunnyGame?: Phaser.Game }).__bunnyGame = game;
 }
+
+
+const continueButton = document.getElementById("rotate-continue");
+continueButton?.addEventListener("click", () => {
+  document.documentElement.classList.add("portrait-dismissed");
+});
+
+const landscapeButton = document.getElementById("rotate-landscape");
+landscapeButton?.addEventListener("click", () => {
+  void (async () => {
+    try {
+      await document.documentElement.requestFullscreen?.();
+    } catch {
+      // Fullscreen can be refused; orientation locking is best-effort.
+    }
+    try {
+      // ScreenOrientation.lock is not in the DOM typings yet.
+      const orientation = screen.orientation as
+        | (ScreenOrientation & { lock?: (value: string) => Promise<void> })
+        | undefined;
+      await orientation?.lock?.("landscape");
+    } catch {
+      // iOS and some browsers do not support orientation locking.
+    }
+  })();
+});

@@ -1,3 +1,5 @@
+import { LEVEL_COUNT, TOTAL_STARS } from "./levels";
+
 const STORAGE_KEY = "bunny-shooter-progress-v1";
 
 export interface Progress {
@@ -11,6 +13,10 @@ function cloneDefault(): Progress {
   return { unlocked: 1, stars: {}, best: {}, muted: false };
 }
 
+function validId(id: number): boolean {
+  return Number.isInteger(id) && id >= 1 && id <= LEVEL_COUNT;
+}
+
 export function loadProgress(): Progress {
   if (typeof localStorage === "undefined") return cloneDefault();
   try {
@@ -22,7 +28,7 @@ export function loadProgress(): Progress {
     if (parsed.stars && typeof parsed.stars === "object") {
       for (const [k, v] of Object.entries(parsed.stars)) {
         const id = Number(k);
-        if (Number.isInteger(id) && id >= 1 && id <= 10 && typeof v === "number") {
+        if (validId(id) && typeof v === "number") {
           stars[id] = Math.max(0, Math.min(3, Math.round(v)));
         }
       }
@@ -30,14 +36,14 @@ export function loadProgress(): Progress {
     if (parsed.best && typeof parsed.best === "object") {
       for (const [k, v] of Object.entries(parsed.best)) {
         const id = Number(k);
-        if (Number.isInteger(id) && id >= 1 && id <= 10 && typeof v === "number") {
+        if (validId(id) && typeof v === "number") {
           best[id] = Math.max(0, Math.round(v));
         }
       }
     }
     const unlocked =
       typeof parsed.unlocked === "number"
-        ? Math.max(1, Math.min(10, Math.round(parsed.unlocked)))
+        ? Math.max(1, Math.min(LEVEL_COUNT, Math.round(parsed.unlocked)))
         : 1;
     return { unlocked, stars, best, muted: parsed.muted === true };
   } catch {
@@ -62,6 +68,8 @@ export function totalBestScore(p: Progress): number {
   return Object.values(p.best).reduce((sum, s) => sum + s, 0);
 }
 
+export { TOTAL_STARS };
+
 export function recordResult(
   p: Progress,
   levelId: number,
@@ -77,7 +85,7 @@ export function recordResult(
     ...p,
     stars: { ...p.stars, [levelId]: Math.max(previousStars, stars) },
     best: { ...p.best, [levelId]: Math.max(previousBest, score) },
-    unlocked: Math.max(p.unlocked, Math.min(10, levelId + 1)),
+    unlocked: Math.max(p.unlocked, Math.min(LEVEL_COUNT, levelId + 1)),
   };
   saveProgress(next);
   return {
@@ -87,4 +95,3 @@ export function recordResult(
     unlockedNew: next.unlocked > beforeUnlocked,
   };
 }
-
